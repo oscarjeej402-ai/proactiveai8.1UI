@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Proactive AI</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"><style>label.toggle:has(#pcCursor),label.toggle:has(#pcScreen),label.toggle:has(#pcInput),label.toggle:has(#disableThinking){display:none}</style></head>
+<body><div class="app">
+<nav class="topbar"><div class="brand"><span class="logo" aria-label="ProactiveAI logo"><svg viewBox="0 0 32 32" role="img" aria-hidden="true"><path d="M5 10.5C8 5 13 5 15 10s-1 10-5 10-6-6-2-9 10-2 13 4 8 6 10 1" class="squiggleA"/><path d="M5 10.5C8 5 13 5 15 10s-1 10-5 10-6-6-2-9 10-2 13 4 8 6 10 1" class="squiggleB" pathLength="100" stroke-dasharray="48 52" stroke-dashoffset="-48"/></svg></span><b>Proactive AI</b><small>web</small></div>
+<div class="tabs"><button class="nav active" data-tab="chat">chat</button><button class="nav" data-tab="thoughts">thought</button><button class="nav" data-tab="agents">agents</button><button class="nav" data-tab="factory">factory</button><button class="nav" data-tab="missions">missions</button><button class="nav" data-tab="skills">skills</button><button class="nav" data-tab="council" id="councilNavBtn">council</button><button class="nav" data-tab="evolve" id="evolveNavBtn">evolve</button><button class="nav" data-tab="usage">usage</button><button class="nav" data-tab="memory">memory</button><button class="nav" data-tab="api">api</button><button class="nav" data-tab="multi">multi</button><button class="nav" data-tab="settings">settings</button></div>
+<div class="topstatus"><span class="dot" id="statusDot"></span><span id="status">Ready</span></div></nav>
+<main><section id="chatTab" class="tab show"><div id="messages" class="messages"></div>
+<div class="dock">
+<div class="agentBar" id="agentBar"><label class="agentPickLabel" for="agentPick">Agent</label><select id="agentPick" title="Choose a specialist, No Agent, or let the orchestrator decide"><option value="">Auto (orchestrator)</option><option value="none">No Agent</option></select><div class="activeSkills" id="activeSkills" hidden></div><div class="agentLive" id="agentLive" hidden></div></div>
+<div id="commandMenu" class="commandMenu" role="listbox" aria-label="Slash commands" hidden></div><form id="chatForm" class="composer"><span class="prompt">&gt;</span><textarea id="messageInput" rows="1" placeholder="Message your AI…  (/swarm task · /help)" required></textarea><button id="clearChat" class="clearBtn" type="button" title="Clear conversation (/clear)" aria-label="Clear conversation">×</button><button id="sendBtn" type="submit" title="Send">↵</button></form>
+<div class="hint"><span>Enter to send · Shift+Enter for a new line · /help</span><span class="mode" id="modeLine"><span id="modeModel"></span> · <span class="effortWrap"><button type="button" class="effortBtn" id="effortBtn" aria-haspopup="menu" aria-expanded="false" title="Effort level (/effort)"></button><div class="effortMenu" id="effortMenu" role="menu" hidden></div></span> · <span class="effortWrap creativityWrap"><button type="button" class="effortBtn" id="creativityBtn" aria-haspopup="menu" aria-expanded="false" title="Creativity level (/creativity)"></button><div class="effortMenu" id="creativityMenu" role="menu" hidden></div></span> · <span class="effortWrap codeModeWrap"><button type="button" class="effortBtn" id="codeModeBtn" aria-haspopup="menu" aria-expanded="false" title="Coder mode (/codemode)"></button><div class="effortMenu" id="codeModeMenu" role="menu" hidden></div></span> · <span id="modeRest"></span></span></div></div></section>
+<section id="thoughtsTab" class="tab"><header><div><h1>Thought</h1><p>A live map of the AI’s observable workflow: goals, task breakdown, agent handoffs, tool activity, and verification. This shows recorded actions and concise decision summaries, not private internal reasoning.</p></div><button type="button" class="secondary" id="thoughtClear">Clear graph</button></header><div class="thoughtLegend"><span>● Planning</span><span>● Task / idea</span><span>● Agent</span><span>● Tool / check</span><span>● Result</span></div><div id="thoughtGraph" class="thoughtGraph"><div class="thoughtEmpty muted">Send a message to watch the AI build its workflow graph here.</div></div></section>
+<section id="agentsTab" class="tab"><header><div><h1>Agents</h1><p>Create specialized AI agents. The orchestrator can delegate work to them automatically, or you can pick one manually in chat.</p></div></header>
+<div class="settings agentsLayout">
+<div class="panel agentsListPanel"><div class="agentsListHead"><h3>Teams &amp; agents</h3><div class="row gap"><button type="button" id="newTeamFolder" class="secondary">+ New team</button><button type="button" id="newAgent" class="secondary">+ New agent</button></div></div><p class="muted teamHint">Create team folders, then drag agents into them. Choose a team in the chat Agent menu to run that whole team.</p><div id="agentsList" class="agentsList"></div>
+<label class="toggle" style="margin-top:14px"><span><b>Multi-agent orchestrator</b><small>When on, the main AI plans which specialists to use and can run them in parallel, then combines their results. Turn off to always chat with the main assistant (or a manually selected agent).</small></span><input type="checkbox" id="multiAgent" checked></label>
+<label class="toggle"><span><b>Create ad-hoc agents</b><small>When Auto mode has no matching specialist for a task, generate a temporary agent with its own prompt and run that instead of answering as the main assistant.</small></span><input type="checkbox" id="createAdHocAgents"></label>
+<label class="toggle"><span><b>Save ad-hoc agents</b><small>When the AI creates an ad-hoc agent, keep it in your agent list so you can reuse or edit it later.</small></span><input type="checkbox" id="saveAdHocAgents"></label>
+<label class="toggle"><span><b>Agent collaboration</b><small>When a task needs more than one skill (e.g. code a site and write book content), split the work across specialists and combine their results.</small></span><input type="checkbox" id="agentCollaboration"></label>
+<label class="toggle"><span><b>Council</b><small>Show the Council tab where your agents appear as little characters and can debate a topic together.</small></span><input type="checkbox" id="councilEnabled"></label>
+<label class="toggle"><span><b>Creative Evolution</b><small>Show the Evolve tab: pass an idea through staged agents that improve it step by step.</small></span><input type="checkbox" id="creativeEvolution"></label>
+<label class="toggle"><span><b>Self-improving agents</b><small>After an agent works, it may suggest improvements to its own system prompt. You can review and accept or deny each suggestion.</small></span><input type="checkbox" id="selfImproveAgents"></label>
+<label class="toggle"><span><b>Self-reflection</b><small>Turns on self-reflection for every agent. Before answering, each agent double-checks its draft. After every task it reviews its own decisions, identifies mistakes, and saves short lessons it applies on its next attempt. You can read and edit the lessons in each agent.</small></span><input type="checkbox" id="selfReflection"></label>
+<label class="toggle"><span><b>Auto-approve agent improvements</b><small>When self-improving agents is on, apply prompt suggestions automatically without asking.</small></span><input type="checkbox" id="autoApproveAgentImprovements"></label>
+</div>
+<div class="panel" id="agentImprovePanel" style="margin-top:14px" hidden>
+<h3>Pending prompt improvements</h3>
+<p class="muted">Agents proposed changes to their own system prompts. Accept to apply, or deny to discard.</p>
+<div id="agentImproveList"></div>
+</div>
+<div class="panel agentEditorPanel" id="agentEditorPanel">
+<h3 id="agentEditorTitle">New agent</h3>
+<label>Name</label><input type="text" id="agName" maxlength="60" placeholder="e.g. Researcher">
+<label>Color</label><input type="color" id="agColor" value="#a78bfa">
+<label>Team <span class="muted">(optional)</span></label><input type="text" id="agTeam" maxlength="60" placeholder="e.g. Game Studio"><label>Personality</label><textarea id="agPersonality" rows="2" placeholder="Tone and character of this agent"></textarea>
+<label>System prompt</label><textarea id="agSystem" rows="5" placeholder="Role, goals, and instructions for this specialist"></textarea>
+<p class="muted">Agents automatically use the free API provider and model configured in the Api tab.</p>
+<label class="toggle"><span><b>Enabled</b><small>Disabled agents are hidden from the orchestrator and the chat picker.</small></span><input type="checkbox" id="agEnabled" checked></label>
+<h4 class="subh">Tool permissions</h4>
+<p class="muted">Only applied when PC access is on in Settings. Desktop tools also need their Settings toggles.</p>
+<div class="toolGrid">
+<label class="toggle tight"><span>Run commands</span><input type="checkbox" id="agToolCmd"></label>
+<label class="toggle tight"><span>Read files</span><input type="checkbox" id="agToolRead"></label>
+<label class="toggle tight"><span>Write files</span><input type="checkbox" id="agToolWrite"></label>
+<label class="toggle tight"><span>List folders</span><input type="checkbox" id="agToolList"></label>
+<label class="toggle tight"><span>Move cursor</span><input type="checkbox" id="agToolCursor"></label>
+<label class="toggle tight"><span>See screen</span><input type="checkbox" id="agToolScreen"></label>
+<label class="toggle tight"><span>Click &amp; type</span><input type="checkbox" id="agToolInput"></label>
+</div>
+<label class="toggle" style="margin-top:10px"><span><b>Test → repair loop</b><small>After writing or editing code, run tests/builds, catch failures, fix them, and re-test (up to a few rounds). Needs "Run commands". Best for Coder-style agents.</small></span><input type="checkbox" id="agAutoTestRepair"></label>
+<h4 class="subh">Agent memory</h4>
+<p class="muted">Private notes only this agent sees (in addition to global Memory).</p>
+<textarea id="agMemory" rows="3" placeholder="One note per line"></textarea>
+<h4 class="subh">Lessons learned <span class="muted" id="agReflectMeta"></span></h4>
+<p class="muted">Written by Self-reflection after tasks (one per line, newest last, max 12). Edit or delete any line. Only used while Self-reflection is on.</p>
+<textarea id="agLessons" rows="3" placeholder="No lessons yet. Turn on Self-reflection in the Agents tab and run some tasks."></textarea>
+<div class="row gap"><button type="button" id="saveAgent">Save agent</button><button type="button" id="deleteAgent" class="danger" hidden>Delete</button><span id="agentSaveStatus" class="muted"></span></div>
+</div>
+</div></section>
+
+<section id="factoryTab" class="tab">
+<header><div><h1>Agent Factory</h1><p>Design a specialist, let your AI generate its personality and operating instructions, run a safe capability test, then save it to your agent roster.</p></div></header>
+<div class="factoryLayout">
+ <div class="panel factoryCreate">
+  <div class="factoryEyebrow">✦ SPECIALIST FORGE</div><h2>Create a new agent</h2>
+  <label>What should this agent specialize in?</label>
+  <textarea id="factoryBrief" rows="4" placeholder="Example: A senior multiplayer game networking engineer who designs authoritative servers, matchmaking, and anti-cheat systems..."></textarea>
+  <label>Preferred name <span class="muted">(optional)</span></label><input id="factoryName" maxlength="60" placeholder="Auto-generate a name">
+  <label>Personality / working style <span class="muted">(optional)</span></label><input id="factoryPersonality" placeholder="e.g. precise, curious, pragmatic">
+  <h3>Tool permissions</h3><p class="muted">Permissions are only effective when the matching PC access features are enabled in Settings. Start with least privilege.</p>
+  <div class="toolGrid factoryTools">
+   <label class="toggle tight"><span>Read files</span><input type="checkbox" id="factoryRead" checked></label>
+   <label class="toggle tight"><span>List folders</span><input type="checkbox" id="factoryList" checked></label>
+   <label class="toggle tight"><span>Write files</span><input type="checkbox" id="factoryWrite"></label>
+   <label class="toggle tight"><span>Run commands</span><input type="checkbox" id="factoryCmd"></label>
+   <label class="toggle tight"><span>Web access</span><input type="checkbox" id="factoryWeb"></label>
+   <label class="toggle tight"><span>Screen / mouse</span><input type="checkbox" id="factoryDesktop"></label>
+  </div>
+  <div class="row gap factoryActions"><button id="factoryGenerate">✦ Forge agent</button><button id="factoryReset" class="secondary">Reset</button><span id="factoryStatus" class="muted" aria-live="polite"></span></div>
+ </div>
+ <div class="panel factoryCreate factoryTeamCreate">
+  <div class="factoryEyebrow">✦ SQUAD FORGE</div><h2>Build an entire team</h2>
+  <label>What should this team accomplish?</label>
+  <textarea id="factoryTeamBrief" rows="4" placeholder="Example: Build a multiplayer survival game. Create a team with an architect, gameplay programmer, networking engineer, UI designer, and QA tester..."></textarea>
+  <label>Team name</label><input id="factoryTeamName" maxlength="60" placeholder="e.g. Survival Game Studio">
+  <label>Number of agents <span class="muted">(2–10)</span></label><select id="factoryTeamSize"><option value="2">2 agents</option><option value="3">3 agents</option><option value="4">4 agents</option><option value="5" selected>5 agents</option><option value="6">6 agents</option><option value="7">7 agents</option><option value="8">8 agents</option><option value="9">9 agents</option><option value="10">10 agents</option></select>
+  <div class="row gap factoryActions"><button id="factoryTeamGenerate">✦ Forge team</button><button id="factoryTeamTest" class="secondary" disabled>Test whole team</button><button id="factoryTeamSave" disabled>Save team</button></div>
+  <div id="factoryTeamStatus" class="factoryTestResult muted">Describe the team and the factory will design up to 10 complementary specialists.</div>
+  <div id="factoryTeamRoster" class="factoryTeamRoster"></div>
+ </div>
+ <div class="panel factoryPreview">
+  <div class="agentsListHead"><h3>Agent blueprint</h3><span id="factoryStage" class="factoryStage">Awaiting brief</span></div>
+  <div id="factoryBlueprint" class="factoryBlueprint"><div class="factoryEmpty">Your generated specialist will appear here. The factory creates a role, personality, instructions, and a test plan.</div></div>
+  <div class="factoryTestRow"><button id="factoryTest" class="secondary" disabled>Run capability test</button><button id="factorySave" disabled>Save successful agent</button></div>
+  <div id="factoryTestResult" class="factoryTestResult muted">No test run yet.</div>
+ </div>
+</div>
+</section>
+
+<section id="missionsTab" class="tab">
+<header class="councilHeader"><div><h1>Missions</h1><p>Hand the AI a huge project. It plans the work as a list of steps, gives each step to the best-fitting agent, and works through them one by one. Progress is saved after every step, so you can stop and resume.</p></div></header>
+<div class="missionLayout">
+  <div class="missionMain">
+    <div class="panel">
+      <h3>New mission</h3>
+      <textarea id="missionGoal" rows="5" placeholder="Describe the whole project. Example: Build a small text-adventure game in Python with 5 rooms, an inventory, a save system, and a README. Test it and fix any bugs."></textarea>
+      <div class="row gap missionOptions">
+        <label class="missionOpt">Assign to <select id="missionAgent"><option value="">Auto (best agent per step)</option></select></label>
+        <label class="missionOpt">Max steps <select id="missionMaxSteps"><option value="6">6</option><option value="10" selected>10</option><option value="15">15</option><option value="25">25</option></select></label>
+      </div>
+      <div class="row gap">
+        <button type="button" id="missionStart">Start mission</button>
+        <button type="button" id="missionStop" class="secondary" hidden>Stop</button>
+        <span id="missionStatus" class="muted" aria-live="polite"></span>
+      </div>
+      <p class="muted missionHint">Agents can only create files and run commands if you turned on <b>Give the AI access to my PC</b> in Settings (it asks for the access code) and enabled those tools for the agent.</p>
+    </div>
+    <div class="panel missionLive">
+      <div class="agentsListHead"><h3 id="missionTitle">Current mission</h3><span id="missionBadge" class="factoryStage">Idle</span></div>
+      <div id="missionProgress" class="missionProgress" hidden><div class="missionBar"><span id="missionBarFill"></span></div><small id="missionProgressText" class="muted"></small></div>
+      <div id="missionSteps" class="missionSteps"><p class="muted">Start a mission and its plan will appear here, step by step.</p></div>
+      <div id="missionFinal" class="missionFinal" hidden></div>
+      <div class="row gap missionActions"><button type="button" id="missionResume" class="secondary" hidden>Resume mission</button></div>
+    </div>
+  </div>
+  <div class="missionSide">
+    <div class="panel">
+      <div class="agentsListHead"><h3>History</h3></div>
+      <div id="missionHistory" class="missionHistory"><p class="muted">No missions yet.</p></div>
+    </div>
+  </div>
+</div>
+</section>
+<section id="skillsTab" class="tab"><header><div><h1>Skills</h1><p>Reusable instructions you activate for one chat with <code>/skillname</code>. They apply to whatever agent or AI you use until you clear the conversation.</p></div></header>
+<div class="settings agentsLayout">
+<div class="panel agentsListPanel"><div class="agentsListHead"><h3>Your skills</h3><button type="button" id="newSkill" class="secondary">+ New skill</button></div><div id="skillsList" class="agentsList"></div>
+<p class="muted" style="margin-top:12px">In chat, type <code>/yourskill</code> to enable one skill, <code>/skills all</code> to enable every enabled skill for this conversation, or <code>/skills off</code> to turn them all off. Start typing <code>/</code> in the chat box to browse and autocomplete commands. Clear the chat to drop active skills.</p>
+</div>
+<div class="panel agentEditorPanel" id="skillEditorPanel">
+<h3 id="skillEditorTitle">New skill</h3>
+<label>Name <span class="muted">(becomes the /command)</span></label><input type="text" id="skName" maxlength="40" placeholder="e.g. summarize">
+<label>Command</label><div class="skillCmdPreview">/<span id="skCmdPreview">skillname</span></div>
+<label>Description <span class="muted">(optional)</span></label><input type="text" id="skDesc" maxlength="120" placeholder="Short note about what this skill does">
+<label>Instructions</label><textarea id="skPrompt" rows="8" placeholder="What the AI should do when this skill is active. Example: Always reply with a short bullet summary first, then details."></textarea>
+<label class="toggle"><span><b>Enabled</b><small>Disabled skills cannot be activated with /commands.</small></span><input type="checkbox" id="skEnabled" checked></label>
+<div class="row gap"><button type="button" id="saveSkill">Save skill</button><button type="button" id="deleteSkill" class="danger" hidden>Delete</button><span id="skillSaveStatus" class="muted"></span></div>
+</div>
+</div>
+</section>
+
+<section id="councilTab" class="tab">
+<header class="councilHeader"><div><h1>Council</h1><p>Your agents gather as little characters. Pose a question and watch them think, talk, and debate — then get a combined answer.</p></div></header>
+<div class="councilLayout">
+  <div class="councilStagePanel panel">
+    <div class="councilStage" id="councilStage">
+      <div class="councilFloor"></div>
+      <div class="councilEmpty muted" id="councilEmpty">No enabled agents yet. Create some in the Agents tab.</div>
+    </div>
+    <div class="councilMood" id="councilMood">Idle · waiting for a topic</div>
+  </div>
+  <div class="councilSide">
+    <div class="panel councilPromptPanel">
+      <h3>Pose a question</h3>
+      <textarea id="councilInput" rows="3" placeholder="What should the council debate?"></textarea>
+      <div class="row gap">
+        <button type="button" id="councilStart">Start council</button>
+        <button type="button" id="councilClear" class="secondary">New council</button>
+        <button type="button" id="councilStop" class="secondary" hidden>Stop</button>
+        <span id="councilStatus" class="muted"></span>
+      </div>
+    </div>
+    <div class="panel councilLogPanel">
+      <h3>Discussion</h3>
+      <div id="councilLog" class="councilLog"><p class="muted">Start a council to see each agent speak.</p></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="evolveTab" class="tab">
+<header class="councilHeader"><div><h1>Creative Evolution</h1><p>Submit an idea and watch it grow through specialist stages — each agent improves the last version. Customize the pipeline, then save the full history.</p></div></header>
+<div class="evolveLayout">
+  <div class="evolveMain">
+    <div class="panel">
+      <h3>Seed idea</h3>
+      <textarea id="evolveInput" rows="3" placeholder="Describe your idea…"></textarea>
+      <div class="row gap">
+        <button type="button" id="evolveStart">Evolve idea</button>
+        <button type="button" id="evolveStop" class="secondary" hidden>Stop</button>
+        <button type="button" id="evolveClear" class="secondary">Clear run</button>
+        <span id="evolveStatus" class="muted"></span>
+      </div>
+    </div>
+    <div class="panel evolveStagePanel">
+      <div class="agentsListHead"><h3>Pipeline</h3><button type="button" id="evolveResetStages" class="secondary">Reset defaults</button></div>
+      <div id="evolveStages" class="evolveStages"></div>
+      <button type="button" id="evolveAddStage" class="secondary" style="margin-top:8px">+ Add stage</button>
+      <p class="muted" style="margin-top:8px">Pick an agent for each stage, or leave Auto to match by role keywords.</p>
+    </div>
+    <div class="panel">
+      <h3>Live evolution</h3>
+      <div class="evolveProgress" id="evolveProgress"></div>
+      <div class="councilStage evolveChars" id="evolveStageChars"><div class="councilFloor"></div></div>
+      <div class="evolveVersions" id="evolveVersions"><p class="muted">Versions will appear here as each stage finishes.</p></div>
+    </div>
+  </div>
+  <div class="evolveSide">
+    <div class="panel">
+      <div class="agentsListHead"><h3>History</h3><button type="button" id="evolveClearHistory" class="secondary danger" title="Delete all history">Clear all</button></div>
+      <div id="evolveHistory" class="evolveHistory"><p class="muted">No saved evolutions yet.</p></div>
+    </div>
+  </div>
+</div>
+</section>
+<section id="usageTab" class="tab"><header><div><h1>Usage</h1><p>How full this conversation is, and what the model has processed.</p></div></header><div class="settings"><div class="panel usagePanel"><h3>Context</h3><div class="ubar"><div class="ufill" id="usageFill"></div><div class="ulabel" id="usageLabel">0 / 0 tokens</div></div><p class="muted" id="usageNote"></p><div class="inline"><button type="button" class="secondary" id="usageCompact">Compact now</button></div></div><div class="panel"><h3>Totals</h3><div id="usageTotals"></div><button type="button" class="secondary" id="usageReset">Reset totals</button></div><div class="panel"><h3>Recent requests</h3><div id="usageRecent"></div></div></div></section>
+<section id="apiTab" class="tab"><header><div><h1>Api</h1><p>Add free AI API keys. Providers are tried from top to bottom; when one hits its limit, the next one takes over automatically.</p></div></header><div class="settings" id="apiRoot"><div class="panel"><p class="muted">Loading…</p></div></div></section>
+<section id="multiTab" class="tab"><header><div><h1>Multi</h1><p>Choose one Boss model to plan and coordinate work, then assign as many configured API providers as you want as Workers.</p></div><button type="button" class="secondary" id="multiRefresh">Refresh providers</button></header><div class="multiLayout"><div class="panel"><h3>Boss model</h3><p class="muted">The Boss creates the delegation plan, assigns subtasks, then combines the worker reports into the final answer.</p><label for="multiBoss">Select one Boss provider</label><select id="multiBoss"><option value="">Loading providers…</option></select><div id="multiBossInfo" class="muted multiInfo"></div></div><div class="panel"><div class="multiHead"><h3>Worker models</h3><span class="muted" id="multiWorkerCount">0 selected</span></div><p class="muted">Select any number of configured providers. Workers run in parallel; each receives a focused assignment from the Boss. More workers can mean more API usage and rate limits. Your task and each worker assignment are sent to the selected providers; the Boss receives worker reports for synthesis.</p><div class="multiActions"><button type="button" class="secondary" id="multiSelectAll">Select all ready</button><button type="button" class="secondary" id="multiClearWorkers">Clear workers</button></div><input id="multiSearch" class="multiSearch" type="search" placeholder="Search configured providers…" aria-label="Search providers"><div id="multiWorkers" class="multiWorkers"><p class="muted">Loading providers…</p></div></div><div class="panel multiHow"><h3>Deploy a task</h3><p>In Chat, type <code>/deploy</code> followed by what you want done.</p><pre>/deploy Build a polished platform game with menus, levels, enemies, and tests.</pre><p class="muted">The Boss plans the work, Workers complete their assignments in parallel, and the Boss synthesizes their results. Providers must be configured and enabled in the Api tab. The website cannot make workers edit your GitHub repository directly; this is coordinated model work and output.</p><button type="button" id="multiGoChat">Open Chat</button></div></div></section>
+<section id="settingsTab" class="tab"><header><div><h1>Settings</h1><p>Configure free API providers and proactive behavior.</p></div></header><div class="settings">
+<div class="panel"><h3>AI provider</h3><p class="muted">This GitHub Pages edition uses free API providers only. Add your API keys in the Api tab. No local model installation or desktop server is used.</p>
+<label class="toggle"><span><b>Prefer direct answers</b><small>Asks the selected API model to avoid unnecessary reasoning and answer directly.</small></span><input type="checkbox" id="disableThinking"></label><label class="toggle"><span><b>Ask me random questions</b><small>The AI asks you a short question at a random time every 1 to 100 seconds, waits for your answer before asking another, and saves what it learns as notes in the Memory tab (you can remove any of them).</small></span><input type="checkbox" id="randomQuestions"></label><label class="toggle"><span><b>Give the AI a browser workspace</b><small>Lets the AI write, read and list files in a private workspace stored in this browser, and run JavaScript in a sandbox. It cannot touch your computer. Needs a model that supports tools.</small></span><input type="checkbox" id="pcAccess"></label><label class="toggle"><span><b>Ask me before every action</b><small>Recommended. You approve each command or file change first. Untick for full autonomy (commands that look destructive still ask).</small></span><input type="checkbox" id="pcAsk" checked></label><label class="toggle"><span><b>Let the AI move my cursor</b><small>This control is not available in the GitHub Pages edition.</small></span><input type="checkbox" id="pcCursor"></label><label class="toggle"><span><b>Let the AI see my screen</b><small>Screen capture is not available in the GitHub Pages edition.</small></span><input type="checkbox" id="pcScreen"></label><label class="toggle"><span><b>Let the AI click and type</b><small>Lets the AI click the mouse and type or press keys, as you. Combine it with "see my screen" so it can check what it is doing. Needs "Give the AI access to my PC", and follows "Ask me before every action".</small></span><input type="checkbox" id="pcInput"></label><label class="toggle"><span><b>Give the AI access to the internet</b><small>Lets the AI search the web and fetch public pages (web_search and fetch_url tools). Only used in chats you start, never in background check-ins.</small></span><input type="checkbox" id="internetAccess"></label><label class="toggle"><span><b>Ask me before every internet request</b><small>Recommended. You approve each search or page fetch first. Untick to let the AI use the internet freely whenever internet access is on.</small></span><input type="checkbox" id="internetAsk" checked></label>
+
+</div>
+<div class="panel"><h3>Proactive behavior</h3><label class="toggle"><span><b>Allow AI-initiated check-ins</b><small>Can send a desktop notification while the app is hidden.</small></span><input type="checkbox" id="proactive"></label><label class="toggle"><span><b>Enable daily check-in time</b><small>On: check in once per day at the selected time. Off: use the custom interval below.</small></span><input type="checkbox" id="dailyCheckin"></label><div id="dailyTimeSetting"><label>Daily check-in time</label><input type="time" id="checkinTime" value="18:00"></div><div id="intervalSetting"><label>Custom check-in interval (minutes)</label><input type="number" id="interval" min="1" max="10080" step="1" value="90"><p class="muted">Choose any whole-number interval from 1 minute to 7 days. This is used only when daily check-in time is disabled.</p></div><label class="toggle"><span><b>Disable quiet hours</b><small>When enabled, scheduled tasks and check-ins may run during quiet hours.</small></span><input type="checkbox" id="ignoreQuiet"></label><div class="two"><div><label>Quiet hours start</label><input type="time" id="quietStart"></div><div><label>Quiet hours end</label><input type="time" id="quietEnd"></div></div><p class="muted">Check-ins are skipped during quiet hours and while you're actively using the app. Minimum interval is 1 minute.</p></div>
+<div class="panel"><h3>Streaming &amp; auto-compact</h3><label class="toggle"><span><b>Stream replies</b><small>Show the reply as the model writes it instead of all at once. Turn this off if the selected API provider has trouble streaming.</small></span><input type="checkbox" id="stream" checked></label><label class="toggle"><span><b>Auto-compact</b><small>When the conversation reaches the token limit below, the AI summarizes it (like /compact) as soon as running tasks finish. Watch it fill up in the usage tab.</small></span><input type="checkbox" id="autoCompact" checked></label><label>Token limit (1 to 1,000,000)</label><input type="number" id="autoCompactLimit" min="1" max="1000000" step="1" value="32000"><p class="muted">Counted as an estimate of the text in this conversation (about 3.5 characters per token). A very low limit makes it compact after almost every reply.</p></div>
+<div class="panel taskPanel"><h3>Scheduled tasks</h3><p class="muted">Create one-time tasks for the AI to perform at a specific local date and time.</p><label>What should the AI do?</label><textarea id="taskPrompt" rows="3" placeholder="e.g. Review my plans and give me a short reminder..."></textarea><label>Run at</label><input type="datetime-local" id="taskAt"><button type="button" id="addTask">Schedule task</button><div id="taskList"></div><p class="muted">Keep this tab open (it can be in the background) for scheduled tasks and check-ins to run.</p></div>
+<div class="panel"><h3>Personality</h3><textarea id="personality" rows="4"></textarea><button id="saveSettings">Save settings</button><span id="saveStatus" class="muted"></span></div>
+</div></section>
+<section id="memoryTab" class="tab"><header><div><h1>Memory</h1><p>Notes the AI can use as conversation context.</p></div></header><div class="panel memoryPanel"><p class="muted">Memory is stored locally on this computer. Add only information you're comfortable keeping on this device.</p><textarea id="memoryInput" rows="3" placeholder="Add a memory or useful context..."></textarea><button id="addMemory">Add memory</button><div id="memoryList"></div><button id="clearMemory" class="danger">Clear all memory</button></div></section>
+</main></div><script src="app.js"></script><script src="renderer.js"></script><script src="api-tab.js"></script><script src="multi-tab.js"></script></body></html>
